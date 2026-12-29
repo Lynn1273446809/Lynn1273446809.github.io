@@ -1,4 +1,30 @@
 User-agent: *
 Allow: /
 
+# AI search / retrieval crawlers — explicitly allowed
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+# Model training crawlers — allowed for this public B2B catalogue
+User-agent: GPTBot
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
 Sitemap: https://zfanpaper.com/sitemap.xml
