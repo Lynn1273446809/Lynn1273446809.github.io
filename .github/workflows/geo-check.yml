@@ -1,0 +1,32 @@
+name: GEO health check
+
+on:
+  push:
+    paths:
+      - '*.html'
+      - 'assets/**'
+      - 'robots.txt'
+      - 'sitemap.xml'
+      - 'llms.txt'
+      - 'tools/geo-check.py'
+  schedule:
+    - cron: '0 1 * * 1'   # Monday 09:00 Beijing time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  geo-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout site
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run AI-readiness checks
+        run: python tools/geo-check.py
