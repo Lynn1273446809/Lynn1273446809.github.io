@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   monitor:
@@ -25,6 +26,23 @@ jobs:
           PERPLEXITY_API_KEY: ${{ secrets.PERPLEXITY_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: python tools/ai-visibility.py
+
+      - name: Publish weekly report as an issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(ls -1t reports/ai-visibility-*.md 2>/dev/null | head -1 || true)
+          if [ -z "$latest" ]; then
+            echo "No report generated (no AI API key configured). Skipping issue."
+            exit 0
+          fi
+          date=$(basename "$latest" .md | sed 's/ai-visibility-//')
+          gh label create ai-visibility --color 0E8A16 --description "Weekly AI visibility report" 2>/dev/null || true
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "AI Visibility Report — $date" \
+            --label "ai-visibility" \
+            --body-file "$latest"
 
       - name: Upload weekly report
         uses: actions/upload-artifact@v4
