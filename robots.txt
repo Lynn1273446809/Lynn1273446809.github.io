@@ -1,6 +1,13 @@
 User-agent: *
 Allow: /
 
+# Major search crawlers — explicitly allowed
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
 # AI search / retrieval crawlers — explicitly allowed
 User-agent: OAI-SearchBot
 Allow: /
@@ -12,6 +19,9 @@ User-agent: PerplexityBot
 Allow: /
 
 User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
 Allow: /
 
 User-agent: Claude-User
