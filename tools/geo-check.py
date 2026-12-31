@@ -134,6 +134,28 @@ check('"@type": "FAQPage"' in specs and '"@type": "ItemList"' in specs,
 check(llms.exists() and "FSC" in llms.read_text(encoding="utf-8") and "MOQ" in llms.read_text(encoding="utf-8"),
       "llms.txt exists with key facts")
 
+# 7. Enquiry funnel integrity (product prefill links, delivery, source tracking)
+from urllib.parse import unquote
+js = (SITE / "assets/site.js").read_text(encoding="utf-8") if (SITE / "assets/site.js").exists() else ""
+contact = (SITE / "contact.html").read_text(encoding="utf-8")
+sel = re.search(r'<select name="product">(.*?)</select>', contact, re.S)
+options = set(re.findall(r'<option>([^<]+)</option>', sel.group(1))) if sel else set()
+alias_block = re.search(r"var productAliases = \{(.*?)\};", js, re.S)
+aliases = set(re.findall(r"'([^']+)':", alias_block.group(1))) if alias_block else set()
+params_used = set()
+for p in pages:
+    for raw in re.findall(r'contact\.html\?product=([^"&\s]+)', p.read_text(encoding="utf-8")):
+        params_used.add(unquote(raw))
+unmapped = sorted(v for v in params_used if v not in options and v not in aliases)
+check(bool(params_used) and not unmapped, "all ?product= links map to form options", ", ".join(unmapped))
+check("formsubmit.co/ajax/lynn.lee@zfanpaper.com" in js, "form delivery endpoint intact")
+check("landing_page" in js and "referrer" in js, "enquiry attribution fields present")
+check('name="source"' in contact, "AI/discovery source select present")
+check("quick-picks" in contact and "quick-picks" in (SITE / "index.html").read_text(encoding="utf-8"),
+      "quick-start presets present")
+for landing in ("samples.html", "80x80-thermal-roll.html", "direct-thermal-labels.html"):
+    check((SITE / landing).exists(), f"landing page exists: {landing}")
+
 # Report
 lines = [
     "# GEO Health Check",

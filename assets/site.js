@@ -35,18 +35,80 @@
     });
   });
 
-  // enquiry form: prefill product from URL, demo submit
+  // enquiry form: prefill from URL (product / size / qty / print) + attribution
   var form = document.getElementById('quoteForm');
   if(form){
-    var pre = new URLSearchParams(location.search).get('product');
+    var params = new URLSearchParams(location.search);
+    // Link text uses short names; map them to the exact option labels in the form.
+    var productAliases = {
+      'Direct thermal label': 'Direct thermal / self-adhesive label',
+      'Self-adhesive label': 'Direct thermal / self-adhesive label',
+      'Wax ribbon': 'Wax / wax-resin ribbon',
+      'Carbonless paper': 'Carbonless or bond paper',
+      'Custom printed thermal roll': 'Custom printed product',
+      'Custom printed label': 'Custom printed product',
+      'Custom product': 'Custom printed product'
+    };
+    var pre = params.get('product');
     if(pre){
+      var want = productAliases[pre] || pre;
       var sel = form.querySelector('[name="product"]');
-      if(sel){ for(var i=0;i<sel.options.length;i++){ if(sel.options[i].text === pre || sel.options[i].value === pre){ sel.selectedIndex = i; break; } } }
+      if(sel){
+        var matched = false;
+        for(var i=0;i<sel.options.length;i++){
+          if(sel.options[i].text === want || sel.options[i].value === want){ sel.selectedIndex = i; matched = true; break; }
+        }
+        if(!matched){
+          var opt = document.createElement('option');
+          opt.text = pre; opt.value = pre; opt.selected = true;
+          sel.appendChild(opt);
+        }
+      }
       var sub = document.getElementById('quoteSubject');
       if(sub) sub.textContent = 'Re: ' + pre + ' — quote request';
       var brief = form.querySelector('[name="brief"]');
       if(brief && !brief.value) brief.value = 'Product enquiry: ' + pre + '. ';
     }
+    ['size','gsm','core','qty','port'].forEach(function(k){
+      var v = params.get(k), el = form.querySelector('[name="' + k + '"]');
+      if(v && el && !el.value) el.value = v;
+    });
+    var pr = params.get('print'), prEl = form.querySelector('[name="print"]');
+    if(pr && prEl){ for(var j=0;j<prEl.options.length;j++){ if(prEl.options[j].text === pr){ prEl.selectedIndex = j; break; } } }
+    // Attribution helpers: tell Lynn which page / campaign produced each enquiry.
+    var attrib = {
+      landing_page: location.href,
+      referrer: document.referrer || 'direct',
+      utm_source: params.get('utm_source') || '',
+      utm_medium: params.get('utm_medium') || '',
+      utm_campaign: params.get('utm_campaign') || ''
+    };
+    Object.keys(attrib).forEach(function(k){
+      var inp = document.createElement('input');
+      inp.type = 'hidden'; inp.name = k; inp.value = attrib[k];
+      form.appendChild(inp);
+    });
+    // Quick-start presets: one click fills the common spec so buyers only add contact details.
+    var presets = {
+      '80x80': {product:'Thermal paper roll', size:'80×80mm', qty:'10,000 rolls', brief:''},
+      '57x50': {product:'Thermal paper roll', size:'57×50mm', qty:'10,000 rolls', brief:''},
+      'label': {product:'Direct thermal / self-adhesive label', size:'', qty:'2,000 rolls', brief:''},
+      'sample': {product:'Thermal paper roll', size:'', qty:'Sample request', brief:'Requesting free blank samples — please advise DHL / FedEx courier cost to my address. '}
+    };
+    form.querySelectorAll('.quick-picks button[data-preset]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var p = presets[b.dataset.preset];
+        if(!p) return;
+        Object.keys(p).forEach(function(k){
+          var el = form.querySelector('[name="' + k + '"]');
+          if(el && p[k]) el.value = p[k];
+        });
+        form.querySelectorAll('.quick-picks button').forEach(function(x){ x.classList.remove('active'); });
+        b.classList.add('active');
+        var firstEmpty = form.querySelector('[name="name"]');
+        if(firstEmpty && !firstEmpty.value) firstEmpty.focus();
+      });
+    });
     // Real delivery via FormSubmit.co — posts straight to the inbox, no backend needed.
     // Honeypot + hidden routing fields are injected so the HTML stays clean.
     var honey = document.createElement('input');
