@@ -21,11 +21,8 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Query AI answer engines
-        env:
-          PERPLEXITY_API_KEY: ${{ secrets.PERPLEXITY_API_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-        run: python tools/ai-visibility.py
+      - name: Run zero-cost GEO and visibility check
+        run: python tools/free-visibility.py
 
       - name: Publish weekly report as an issue
         if: always()
@@ -34,7 +31,7 @@ jobs:
         run: |
           latest=$(ls -1t reports/ai-visibility-*.md 2>/dev/null | head -1 || true)
           if [ -z "$latest" ]; then
-            echo "No report generated (no AI API key configured). Skipping issue."
+            echo "No report generated."
             exit 0
           fi
           date=$(basename "$latest" .md | sed 's/ai-visibility-//')
