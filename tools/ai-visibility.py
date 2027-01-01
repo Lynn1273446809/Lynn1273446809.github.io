@@ -121,6 +121,14 @@ def run_provider(provider, token, prompts):
             except Exception:
                 pass
             row["error"] = f"HTTP {exc.code}" + (f": {detail}" if detail else "")
+            if exc.code in (401, 403):
+                rows.append(row)
+                rows.append({"group": "Setup error", "prompt": "Stopped after authentication failure",
+                             "mentioned": False, "cited": False, "answer": "",
+                             "error": "The secret contains a URL or invalid key, not the key itself. "
+                                      "Generate a key on the provider's API Keys page and paste only the "
+                                      "pplx-... / sk-... string into the GitHub Secret."})
+                return rows
         except Exception as exc:
             row["error"] = str(exc)[:160]
         rows.append(row)
