@@ -39,6 +39,20 @@ BRAND_PROMPTS = [
 ]
 
 
+def normalize_token(raw, provider):
+    """Recover a usable API key if pasted with labels / CJK / full-width spaces."""
+    token = (raw or "").strip().strip("\ufeff\u3000")
+    patterns = (r"pplx-[A-Za-z0-9_-]{16,}", r"sk-[A-Za-z0-9_-]{16,}") if provider == "perplexity" else (r"sk-[A-Za-z0-9_-]{16,}",)
+    for pat in patterns:
+        m = re.search(pat, token)
+        if m:
+            return m.group(0)
+    cleaned = re.sub(r"[^\x20-\x7e]", "", token).replace(" ", "").strip()
+    if not cleaned or not cleaned.isascii():
+        raise ValueError("API key contains non-ASCII characters and no valid key prefix was found; please re-paste the plain key")
+    return cleaned
+
+
 def post_json(url, payload, token):
     req = urllib.request.Request(
         url,
@@ -79,6 +93,11 @@ def extract(data):
 
 
 def run_provider(provider, token, prompts):
+    try:
+        token = normalize_token(token, provider)
+    except ValueError as exc:
+        return [{"group": label, "prompt": prompt, "mentioned": False, "cited": False,
+                 "answer": "", "error": str(exc)} for label, prompt in prompts]
     rows = []
     for label, prompt in prompts:
         row = {"group": label, "prompt": prompt, "mentioned": False, "cited": False, "answer": "", "error": ""}
