@@ -115,7 +115,12 @@ def run_provider(provider, token, prompts):
             row["mentioned"] = DOMAIN in low or BRAND in low
             row["cited"] = DOMAIN in sources.lower()
         except urllib.error.HTTPError as exc:
-            row["error"] = f"HTTP {exc.code}"
+            detail = ""
+            try:
+                detail = exc.read().decode("utf-8", "ignore").strip()[:260]
+            except Exception:
+                pass
+            row["error"] = f"HTTP {exc.code}" + (f": {detail}" if detail else "")
         except Exception as exc:
             row["error"] = str(exc)[:160]
         rows.append(row)
