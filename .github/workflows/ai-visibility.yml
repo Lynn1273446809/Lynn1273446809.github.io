@@ -38,11 +38,17 @@ jobs:
             exit 0
           fi
           date=$(basename "$latest" .md | sed 's/ai-visibility-//')
+          title="AI Visibility Report — $date"
           gh label create ai-visibility --color 0E8A16 --description "Weekly AI visibility report" 2>/dev/null || true
-          gh issue create --repo "$GITHUB_REPOSITORY" \
-            --title "AI Visibility Report — $date" \
-            --label "ai-visibility" \
-            --body-file "$latest"
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --label ai-visibility --state all --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --repo "$GITHUB_REPOSITORY" --body-file "$latest"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" \
+              --title "$title" \
+              --label "ai-visibility" \
+              --body-file "$latest"
+          fi
 
       - name: Upload weekly report
         uses: actions/upload-artifact@v4
